@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Plastic Usage Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background: #f0f8ff;
+        }
+        h1 {
+            color: #2c3e50;
+        }
+        input, button {
+            padding: 10px;
+            margin: 10px;
+        }
+        canvas {
+            max-width: 600px;
+            margin: auto;
+        }
+        .tips {
+            margin-top: 20px;
+            color: green;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Plastic Usage Tracker</h1>
+
+<!-- Input Form -->
+<input type="number" id="plasticInput" placeholder="Enter plastic used (grams)">
+<button onclick="addData()">Add</button>
+
+<h2>Totals</h2>
+<p>Weekly Total: <span id="weeklyTotal">0</span> g</p>
+<p>Monthly Total: <span id="monthlyTotal">0</span> g</p>
+
+<!-- Chart -->
+<canvas id="myChart"></canvas>
+
+<!-- Tips -->
+<div class="tips">
+    <h3>Reduction Tips</h3>
+    <p>✔ Use cloth bags</p>
+    <p>✔ Avoid single-use plastics</p>
+    <p>✔ Reuse containers</p>
+    <p>✔ Buy in bulk</p>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("plasticData")) || [];
+
+function addData() {
+    let value = document.getElementById("plasticInput").value;
+    if (value === "") return;
+
+    let today = new Date().toISOString().split("T")[0];
+
+    data.push({ date: today, value: Number(value) });
+
+    localStorage.setItem("plasticData", JSON.stringify(data));
+
+    document.getElementById("plasticInput").value = "";
+
+    updateTotals();
+    drawChart();
+}
+
+function updateTotals() {
+    let now = new Date();
+
+    let weekly = 0;
+    let monthly = 0;
+
+    data.forEach(entry => {
+        let entryDate = new Date(entry.date);
+
+        let diffDays = (now - entryDate) / (1000 * 60 * 60 * 24);
+
+        if (diffDays <= 7) weekly += entry.value;
+        if (entryDate.getMonth() === now.getMonth()) {
+            monthly += entry.value;
+        }
+    });
+
+    document.getElementById("weeklyTotal").innerText = weekly;
+    document.getElementById("monthlyTotal").innerText = monthly;
+}
+
+function drawChart() {
+    let labels = data.map(d => d.date);
+    let values = data.map(d => d.value);
+
+    if (window.chart) window.chart.destroy();
+
+    let ctx = document.getElementById("myChart").getContext("2d");
+
+    window.chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Plastic Usage (grams)',
+                data: values,
+                borderWidth: 2
+            }]
+        }
+    });
+}
+
+// Initial load
+updateTotals();
+drawChart();
+</script>
+
+</body>
+</html>
